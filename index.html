@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Superenkel FPV 3D</title>
+<style>
+  body{margin:0;background:#87cefa;font-family:sans-serif}
+  canvas{width:100vw;height:100vh;display:block;background:#bce0ff}
+</style>
+</head>
+<body>
+<canvas id="c" width="800" height="600"></canvas>
+<script>
+// EXTREMT ENKEL FPV — NU MED VAPEN OCH FIENDER
+// Stabil ljust FPS-liknande demo.
+
+const c = document.getElementById('c');
+const ctx = c.getContext('2d');
+const W = c.width;
+const H = c.height;
+
+let player = {x:0, z:0, ang:0, speed:4, hp:100};
+let keys = {};
+let bullets = [];
+let enemies = [];
+
+// Skapa fiender längs banan
+for(let i=1;i<20;i++){
+  enemies.push({x:0, z:i*400, size:80, hp:30});
+}
+
+// Väggar i en linjär bana
+const walls = [];
+for(let i=0;i<40;i++){
+  walls.push({x:-100, z:i*200, w:200, h:200});
+  walls.push({x:100,  z:i*200, w:200, h:200});
+}
+
+window.onkeydown=e=>keys[e.key]=true;
+window.onkeyup=e=>keys[e.key]=false;
+
+function update(){
+  if(keys['a']) player.ang -= 0.04;
+  if(keys['d']) player.ang += 0.04;
+  if(keys['w']){
+    player.x += Math.sin(player.ang)*player.speed;
+    player.z += Math.cos(player.ang)*player.speed;
+  }
+  if(keys['s']){
+    player.x -= Math.sin(player.ang)*player.speed;
+    player.z -= Math.cos(player.ang)*player.speed;
+  }
+
+  // uppdatera kulor
+  for(const b of bullets){
+    b.x += Math.sin(b.ang)*12;
+    b.z += Math.cos(b.ang)*12;
+  }
+  bullets = bullets.filter(b=>Math.abs(b.x-player.x)<2000 && Math.abs(b.z-player.z)<2000);
+
+  // fiende-AI
+  for(const e of enemies){
+    const dx = player.x - e.x;
+    const dz = player.z - e.z;
+    const dist = Math.hypot(dx,dz);
+    if(dist < 1200){
+      e.x += dx/dist * 1.2;
+      e.z += dz/dist * 1.2;
+    }
+  }
+
+  // kollision kulor-fiender
+  for(const e of enemies){
+    for(const b of bullets){
+      const d = Math.hypot(e.x-b.x, e.z-b.z);
+      if(d < e.size){ e.hp -= 20; b.dead = true; }
+    }
+  }
+  bullets = bullets.filter(b=>!b.dead);
+  enemies = enemies.filter(e=>e.hp>0);
+}
+  if(keys['s']){
+    player.x -= Math.sin(player.ang)*player.speed;
+    player.z -= Math.cos(player.ang)*player.speed;
+  }
+}
+
+function draw(){
+  ctx.fillStyle = '#a1d0ff';
+  ctx.fillRect(0,0,W,H);
+
+  // horisont
+  ctx.fillStyle = '#d8ffd8';
+  ctx.fillRect(0, H/2, W, H/2);
+
+  // rita väggar(0,0,W,H);
+
+  // horisont
+  ctx.fillStyle = '#eee';
+  ctx.fillRect(0, H/2, W, H/2);
+
+  // rita väggar
+  for(const w of walls){
+    const dx = w.x - player.x;
+    const dz = w.z - player.z;
+    const dist = dx*Math.sin(player.ang) + dz*Math.cos(player.ang);
+    if(dist <= 0) continue;
+
+    const size = 600 / dist;
+    const xPos = W/2 + (dx*Math.cos(player.ang) - dz*Math.sin(player.ang)) * (300/dist);
+
+    ctx.fillStyle = '#4455aa';
+    ctx.fillRect(xPos-size/2, H/2-size/2, size, size);
+  }
+
+  // rita fiender
+  for(const e of enemies){
+    const dx = e.x - player.x;
+    const dz = e.z - player.z;
+    const dist = dx*Math.sin(player.ang) + dz*Math.cos(player.ang);
+    if(dist <= 0) continue;
+    const size = 900 / dist;
+    const xPos = W/2 + (dx*Math.cos(player.ang) - dz*Math.sin(player.ang)) * (350/dist);
+
+    ctx.fillStyle = '#ff4444';
+    ctx.fillRect(xPos-size/2, H/2-size, size, size*1.6);
+  }
+
+  // rita kulor
+  ctx.fillStyle = '#ffff00';
+  for(const b of bullets){
+    const dx = b.x - player.x;
+    const dz = b.z - player.z;
+    const dist = dx*Math.sin(player.ang) + dz*Math.cos(player.ang);
+    if(dist <= 0) continue;
+    const size = 150 / dist;
+    const xPos = W/2 + (dx*Math.cos(player.ang) - dz*Math.sin(player.ang)) * (400/dist);
+    ctx.fillRect(xPos-size/2, H/2, size, size);
+  }
+}2, H/2-size/2, size, size);
+  }
+}
+
+function loop(){
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+
+// Skjut
+c.onclick = ()=>{
+  bullets.push({x:player.x, z:player.z, ang:player.ang});
+};
+</script>
+</body>
+</html>
